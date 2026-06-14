@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Pasaporte Digital | Circuito Cultural</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/1995/1995572.png">
+</head>
+<body class="pasaporte">
+    <div class="container">
+        <div style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 10px;">🎫</div>
+            <h1>Mi Pasaporte Digital</h1>
+        </div>
+        
+        <div id="infoUsuario" class="info-usuario">Cargando...</div>
+        
+        <h3>📌 Progreso del Circuito</h3>
+        <div class="progreso"><div id="barra" class="barra">0%</div></div>
+        <p id="textoProgreso" style="text-align: center; margin: 10px 0;">0 de 6 salones visitados</p>
+        
+        <h3>🏛️ Salones del Circuito</h3>
+        <div id="listaSalones"></div>
+        
+        <button class="btn" onclick="volverRegistro()" style="margin-top: 20px;">🚪 Nuevo Registro</button>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/config.js"></script>
+    <script>
+        const idUsuario = localStorage.getItem('idUsuario');
+        const nombreUsuario = localStorage.getItem('nombreUsuario');
+        
+        function volverRegistro() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+        
+        async function cargarSellos() {
+            if (!idUsuario) {
+                document.getElementById('infoUsuario').innerHTML = '⚠️ No hay sesión activa. Redirigiendo...';
+                setTimeout(() => { window.location.href = 'index.html'; }, 2000);
+                return;
+            }
+            
+            document.getElementById('infoUsuario').innerHTML = `
+                <strong>👤 ${nombreUsuario || 'Visitante'}</strong><br>
+                🎫 ID: ${idUsuario.substring(0, 10)}...
+            `;
+            
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'obtenerSellosUsuario',
+                        idUsuario: idUsuario
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    const sellos = result.sellos || [];
+                    const total = sellos.length;
+                    const porcentaje = (total / 6) * 100;
+                    
+                    document.getElementById('barra').style.width = porcentaje + '%';
+                    document.getElementById('barra').textContent = Math.round(porcentaje) + '%';
+                    document.getElementById('textoProgreso').innerHTML = `${total} de 6 salones visitados`;
+                    
+                    const salonesVisitados = sellos.map(s => s.salon);
+                    const container = document.getElementById('listaSalones');
+                    
+                    container.innerHTML = SALONES.map(salon => {
+                        const visitado = salonesVisitados.includes(salon.id);
+                        return `
+                            <div class="salon-item ${visitado ? 'visitado' : ''}">
+                                <span>${salon.nombre}</span>
+                                ${!visitado ? `<button class="salon-boton" onclick="window.location.href='${salon.id}.html'">🎟️ Visitar</button>` : '<span>✅</span>'}
+                            </div>
+                        `;
+                    }).join('');
+                    
+                    if (total === 6) {
+                        const div = document.createElement('div');
+                        div.className = 'completado';
+                        div.innerHTML = `
+                            <h3>🎉 ¡FELICIDADES! 🎉</h3>
+                            <p>Has completado los 6 salones del circuito cultural</p>
+                            <p>📧 Revisa tu correo (se envió tu certificado)</p>
+                        `;
+                        container.insertAdjacentElement('afterend', div);
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('infoUsuario').innerHTML = '❌ Error de conexión con el servidor';
+            }
+        }
+        
+        cargarSellos();
+    </script>
+</body>
+</html>

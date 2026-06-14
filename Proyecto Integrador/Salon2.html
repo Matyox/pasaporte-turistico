@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salón 1 - Raíces Mayas</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #8B4513 0%, #D2691E 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            text-align: center;
+        }
+        h1 { color: #8B4513; }
+        .sello { font-size: 80px; margin: 20px; }
+        button {
+            background: #1e3a8a;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            width: 100%;
+            margin: 10px 0;
+        }
+        button:disabled { background: #9ca3af; }
+        button:hover { opacity: 0.9; }
+        .info { background: #f3f4f6; padding: 15px; border-radius: 10px; margin: 15px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏛️ Salón 1</h1>
+        <h2>Raíces Mayas y Arqueología</h2>
+        <div class="sello">🎫</div>
+        <p>Ambientación inspirada en sitios arqueológicos como Tikal y Tak'alik Ab'aj.</p>
+        <p><strong>✨ Experiencia:</strong> Los estudiantes guías te explicarán la importancia del patrimonio maya.</p>
+        
+        <div id="info" class="info">Cargando...</div>
+        
+        <button id="btnSello" onclick="obtenerSello()">🎟️ Obtener mi Sello</button>
+        <button onclick="volverPasaporte()">← Volver a mi Pasaporte</button>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwPrNUb5UzI7ISuEX4HfBf9k3DoQNyaScqXI-JThCZQAD2_7Sicq9iyVZM7OhlEO7snkw/exec';
+        
+        const idUsuario = localStorage.getItem('idUsuario');
+        const nombreUsuario = localStorage.getItem('nombreUsuario');
+        const SALON_ID = 'salon1';
+        const NOMBRE_SALON = 'Raíces Mayas y Arqueología';
+        
+        if (idUsuario) {
+            document.getElementById('info').innerHTML = `👤 ${nombreUsuario || 'Visitante'}<br>🎫 ID: ${idUsuario.substring(0, 10)}...`;
+        } else {
+            document.getElementById('info').innerHTML = '⚠️ No has iniciado sesión';
+            document.getElementById('btnSello').disabled = true;
+        }
+        
+        function volverPasaporte() {
+            window.location.href = 'pasaporte.html';
+        }
+        
+        async function obtenerSello() {
+            const btn = document.getElementById('btnSello');
+            btn.disabled = true;
+            btn.textContent = 'Obteniendo...';
+            
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'registrarVisita',
+                        idUsuario: idUsuario,
+                        salon: SALON_ID,
+                        nombreSalon: NOMBRE_SALON
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '🎉 ¡Sello obtenido!',
+                        text: result.mensaje,
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = 'pasaporte.html';
+                    });
+                } else {
+                    Swal.fire('Error', result.mensaje, 'error');
+                    btn.disabled = false;
+                    btn.textContent = '🎟️ Obtener mi Sello';
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Error de conexión', 'error');
+                btn.disabled = false;
+                btn.textContent = '🎟️ Obtener mi Sello';
+            }
+        }
+    </script>
+</body>
+</html>

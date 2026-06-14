@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pasaporte Turístico Digital | Registro</title>
+    <meta name="description" content="Registro para el Pasaporte Turístico Digital - Circuito Cultural">
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/1995/1995572.png">
+</head>
+<body class="registro">
+    <div class="container">
+        <div style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 10px;">🎫</div>
+            <h1>Pasaporte Turístico Digital</h1>
+            <p style="color: #6b7280; margin-bottom: 30px;">Circuito Cultural - 6 Salones de Experiencia</p>
+        </div>
+        
+        <div style="display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; margin-bottom: 30px;">
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">🏛️ Salón 1<br>Raíces Mayas</div>
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">🍽️ Salón 2<br>Gastronomía</div>
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">🧵 Salón 3<br>Textiles</div>
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">📖 Salón 4<br>Leyendas</div>
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">🌋 Salón 5<br>Ecoturismo</div>
+            <div style="text-align: center; font-size: 12px; padding: 5px; background: #f3f4f6; border-radius: 8px; flex: 1; min-width: 50px;">🎙️ Salón 6<br>Voxify</div>
+        </div>
+        
+        <form id="registroForm">
+            <input type="text" id="nombre" placeholder="👤 Nombre Completo" required>
+            <input type="email" id="email" placeholder="📧 Correo Electrónico" required>
+            <select id="procedencia" required>
+                <option value="">🏷️ Tipo de Visitante</option>
+                <option value="General">Público General</option>
+                <option value="Estudiante">Estudiante / Académico</option>
+                <option value="Invitado">Invitado Especial</option>
+                <option value="Turista">Turista / Delegación</option>
+            </select>
+            <button type="submit" class="btn">🎟️ Comenzar Mi Pasaporte</button>
+        </form>
+        
+        <div style="margin-top: 30px; padding: 15px; background: #fef3c7; border-radius: 10px; text-align: center; font-size: 14px;">
+            📱 Escanea el código QR en cada salón para obtener tu sello digital
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/config.js"></script>
+    <script>
+        document.getElementById('registroForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const nombre = document.getElementById('nombre').value;
+            const email = document.getElementById('email').value;
+            const procedencia = document.getElementById('procedencia').value;
+            
+            const btn = document.querySelector('.btn');
+            btn.disabled = true;
+            btn.textContent = 'Registrando...';
+            
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        action: 'registrarVisitante',
+                        nombre: nombre,
+                        email: email,
+                        procedencia: procedencia
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    localStorage.setItem('idUsuario', result.id);
+                    localStorage.setItem('nombreUsuario', nombre);
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Registro exitoso!',
+                        text: 'Generando tu pasaporte...',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.href = 'pasaporte.html';
+                    });
+                } else {
+                    mostrarError(result.message);
+                    btn.disabled = false;
+                    btn.textContent = '🎟️ Comenzar Mi Pasaporte';
+                }
+            } catch (error) {
+                mostrarError('Error de conexión con el servidor');
+                btn.disabled = false;
+                btn.textContent = '🎟️ Comenzar Mi Pasaporte';
+            }
+        });
+    </script>
+</body>
+</html>
